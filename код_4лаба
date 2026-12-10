@@ -1,7 +1,15 @@
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 // ==========================================
-// 1.1 Box.java
+// ЗАДАНИЕ 1.1 — Box.java
 // ==========================================
-public class Box<T> {  // Обобщенный класс для хранения одного объекта типа T
+class Box<T> {  // Обобщенный класс для хранения одного объекта типа T
     private T value;  // Поле для хранения значения (null означает, что коробка пуста)
 
     public boolean isEmpty() {  // Метод для проверки, пуста ли коробка
@@ -32,9 +40,9 @@ public class Box<T> {  // Обобщенный класс для хранени�
 }
 
 // ==========================================
-// 1.2 NoNullStorage.java
+// ЗАДАНИЕ 1.2 — NoNullStorage.java
 // ==========================================
-public class NoNullStorage<T> {  // Обобщенное неизменяемое хранилище
+class NoNullStorage<T> {  // Обобщенное неизменяемое хранилище
     private final T value;  // Хранимое значение (final = нельзя изменить после создания)
     private final T alternative;  // Альтернативное значение (если основное null)
 
@@ -54,11 +62,9 @@ public class NoNullStorage<T> {  // Обобщенное неизменяемо�
 }
 
 // ==========================================
-// 2.2 MaxBoxFinder.java
+// ЗАДАНИЕ 2.2 — MaxBoxFinder.java
 // ==========================================
-import java.util.List;  // Импорт интерфейса списка
-
-public class MaxBoxFinder {  // Класс для поиска максимума среди коробок
+class MaxBoxFinder {  // Класс для поиска максимума среди коробок
     public static double findMax(List<? extends Box<? extends Number>> boxes) {  // Принимает список коробок с числами
         double max = Double.NEGATIVE_INFINITY;  // Стартовое значение максимума (самое маленькое)
         boolean found = false;  // Флаг: нашли ли мы хоть одно значение
@@ -81,121 +87,37 @@ public class MaxBoxFinder {  // Класс для поиска максимум�
 }
 
 // ==========================================
-// 3.1 FunctionTask.java
+// ЗАДАНИЕ 3.1, 3.2, 3.3, 3.4 — Интерфейсы (Логика в лямбдах)
 // ==========================================
-public interface FunctionTask {  // Интерфейс-контейнер для задания 3.1
-    interface Transformer<T, P> {  // Контракт для преобразования типа T в тип P
-        P apply(T value);  // Принимает T, возвращает P
-    }
+interface FunctionTask {  // Контейнер 3.1
+    interface Transformer<T, P> { P apply(T value); }  // Контракт преобразования
+}
+
+interface FilterTask {  // Контейнер 3.2
+    interface Condition<T> { boolean test(T value); }  // Контракт проверки
+}
+
+interface ReduceTask {  // Контейнер 3.3
+    interface Combiner<T> { T combine(T left, T right); }  // Контракт объединения
+}
+
+interface CollectTask {  // Контейнер 3.4
+    interface ResultFactory<R> { R create(); }  // Контракт создания контейнера
+    interface ResultWriter<R, T> { void add(R result, T value); }  // Контракт добавления
 }
 
 // ==========================================
-// 3.2 FilterTask.java
+// MAIN.java
 // ==========================================
-public interface FilterTask {  // Интерфейс-контейнер для задания 3.2
-    interface Condition<T> {  // Контракт для проверки условия
-        boolean test(T value);  // Возвращает true, если элемент подходит
-    }
-}
-
-// ==========================================
-// 3.3 ReduceTask.java
-// ==========================================
-public interface ReduceTask {  // Интерфейс-контейнер для задания 3.3
-    interface Combiner<T> {  // Контракт для объединения двух элементов
-        T combine(T left, T right);  // Возвращает объединенный результат
-    }
-}
-
-// ==========================================
-// 3.4 CollectTask.java
-// ==========================================
-import java.util.*;  // Импорт всех коллекций
-
-public interface CollectTask {  // Интерфейс-контейнер для задания 3.4
-
-    interface ResultFactory<R> {  // Контракт для создания контейнера
-        R create();  // Возвращает пустой контейнер
-    }
-
-    interface ResultWriter<R, T> {  // Контракт для добавления элемента
-        void add(R result, T value);  // Добавляет value в result
-    }
-
-    // --- Сценарий 1: положительные / отрицательные ---
-    class SplitFactory implements ResultFactory<List<List<Integer>>> {
-        @Override
-        public List<List<Integer>> create() {  // Создаем список из двух списков
-            List<List<Integer>> r = new ArrayList<>(); 
-            r.add(new ArrayList<>());  // Первый список (положительные)
-            r.add(new ArrayList<>());  // Второй список (отрицательные)
-            return r;
-        }
-        @Override
-        public String toString() { return "SplitFactory{}"; }
-    }
-
-    class SplitWriter implements ResultWriter<List<List<Integer>>, Integer> {
-        @Override
-        public void add(List<List<Integer>> result, Integer value) {
-            if (value >= 0) result.get(0).add(value);  // >=0 в первый список
-            else            result.get(1).add(value);  // <0 во второй список
-        }
-        @Override
-        public String toString() { return "SplitWriter{}"; }
-    }
-
-    // --- Сценарий 2: группировка по длине ---
-    class GroupByLengthFactory implements ResultFactory<Map<Integer, List<String>>> {
-        @Override
-        public Map<Integer, List<String>> create() { return new HashMap<>(); }  // Создаем пустой словарь
-        @Override
-        public String toString() { return "GroupByLengthFactory{}"; }
-    }
-
-    class GroupByLengthWriter implements ResultWriter<Map<Integer, List<String>>, String> {
-        @Override
-        public void add(Map<Integer, List<String>> result, String value) {
-            int key = value.length();  // Ключом будет длина строки
-            if (!result.containsKey(key)) {  // Если такой группы еще нет...
-                result.put(key, new ArrayList<>());  // ...создаем для нее список
-            }
-            result.get(key).add(value);  // Добавляем строку в нужную группу
-        }
-        @Override
-        public String toString() { return "GroupByLengthWriter{}"; }
-    }
-
-    // --- Сценарий 3: множество без дубликатов ---
-    class SetFactory implements ResultFactory<Set<String>> {
-        @Override
-        public Set<String> create() { return new HashSet<>(); }  // Создаем пустое множество
-        @Override
-        public String toString() { return "SetFactory{}"; }
-    }
-
-    class SetWriter implements ResultWriter<Set<String>, String> {
-        @Override
-        public void add(Set<String> result, String value) { result.add(value); }  // Множество само уберет дубли
-        @Override
-        public String toString() { return "SetWriter{}"; }
-    }
-}
-
-// ==========================================
-// Main.java
-// ==========================================
-import java.util.*;  // Импорт всех коллекций
-
 public class Main {
     public static void main(String[] args) {
-        task11();  // Запуск задания 1.1
-        task12();  // Запуск задания 1.2
-        task22();  // Запуск задания 2.2
-        task31();  // Запуск задания 3.1
-        task32();  // Запуск задания 3.2
-        task33();  // Запуск задания 3.3
-        task34();  // Запуск задания 3.4
+        task11();  // Запуск 1.1
+        task12();  // Запуск 1.2
+        task22();  // Запуск 2.2
+        task31();  // Запуск 3.1
+        task32();  // Запуск 3.2
+        task33();  // Запуск 3.3
+        task34();  // Запуск 3.4
     }
 
     // ---------- 1.1 ----------
@@ -246,7 +168,7 @@ public class Main {
 
     // ---------- 3.1 ----------
     static void task31() {
-        System.out.println("\n=== 3.1 Функция ===");
+        System.out.println("\n=== 3.1 Функция (Лямбды) ===");
         List<String> strings = List.of("qwerty", "asdfg", "zx");
         System.out.println(transform(strings, s -> s.length()));  // Лямбда: длина строки
         
@@ -270,7 +192,7 @@ public class Main {
 
     // ---------- 3.2 ----------
     static void task32() {
-        System.out.println("\n=== 3.2 Фильтр ===");
+        System.out.println("\n=== 3.2 Фильтр (Лямбды) ===");
         List<String> strings = List.of("qwerty", "asdfg", "zx");
         System.out.println(filter(strings, s -> s.length() >= 3));  // Лямбда: длина >= 3
         
@@ -293,7 +215,7 @@ public class Main {
 
     // ---------- 3.3 ----------
     static void task33() {
-        System.out.println("\n=== 3.3 Сокращение ===");
+        System.out.println("\n=== 3.3 Сокращение (Лямбды) ===");
         List<String> strings = List.of("qwerty", "asdfg", "zx");
         System.out.println(reduce(strings, "", (a, b) -> a + b));  // Лямбда: склейка строк
         
@@ -317,17 +239,42 @@ public class Main {
 
     // ---------- 3.4 ----------
     static void task34() {
-        System.out.println("\n=== 3.4 Коллекционирование ===");
+        System.out.println("\n=== 3.4 Коллекционирование (Лямбды) ===");
+        
+        // Сценарий 1: Лямбда для создания контейнера и Лямбда для добавления
         List<Integer> numbers = List.of(1, -3, 7);
-        List<List<Integer>> split = collect(numbers, new CollectTask.SplitFactory(), new CollectTask.SplitWriter());
+        List<List<Integer>> split = collect(numbers, 
+            () -> { // Лямбда ResultFactory: создаем список из двух списков
+                List<List<Integer>> r = new ArrayList<>();
+                r.add(new ArrayList<>());
+                r.add(new ArrayList<>());
+                return r;
+            },
+            (res, val) -> { // Лямбда ResultWriter: распределяем по спискам
+                if (val >= 0) res.get(0).add(val);
+                else res.get(1).add(val);
+            }
+        );
         System.out.println("Разбиение: " + split);
         
+        // Сценарий 2: Группировка по длине
         List<String> words = List.of("qwerty", "asdfg", "zx", "qw");
-        Map<Integer, List<String>> grouped = collect(words, new CollectTask.GroupByLengthFactory(), new CollectTask.GroupByLengthWriter());
+        Map<Integer, List<String>> grouped = collect(words,
+            () -> new HashMap<>(), // Лямбда ResultFactory: создаем пустой словарь
+            (map, str) -> { // Лямбда ResultWriter: добавляем в словарь по ключу-длине
+                int key = str.length();
+                if (!map.containsKey(key)) map.put(key, new ArrayList<>());
+                map.get(key).add(str);
+            }
+        );
         System.out.println("Группы: " + grouped);
         
+        // Сценарий 3: Множество без дубликатов
         List<String> withDupes = List.of("qwerty", "asdfg", "qwerty", "qw");
-        Set<String> unique = collect(withDupes, new CollectTask.SetFactory(), new CollectTask.SetWriter());
+        Set<String> unique = collect(withDupes,
+            () -> new HashSet<>(), // Лямбда ResultFactory: создаем пустое множество
+            (set, str) -> set.add(str) // Лямбда ResultWriter: добавляем (Set сам уберет дубли)
+        );
         System.out.println("Без дублей: " + unique);
     }
     
