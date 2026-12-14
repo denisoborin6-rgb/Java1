@@ -1,0 +1,401 @@
+// Запуск всех заданий
+import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Queue;
+
+public class Main {  // Главный класс программы
+    public static void main(String[] args) {  // Точка входа в программу
+        System.out.println("--- Задание 1: Proxy ---");
+        Fraction f = new Fraction(1, 2);
+        CachedFraction cf = new CachedFraction(f);
+        System.out.println("Значение: " + cf.getRealValue());
+        System.out.println("Значение: " + cf.getRealValue()); // Из кэша
+        cf.setNumerator(3);
+        System.out.println("Значение после изменения: " + cf.getRealValue());
+
+        System.out.println("\n--- Задание 2: Decorator ---");
+        CountingCat countingCat = new CountingCat(new Cat("Барсик"));
+        Funs.meowsCare(countingCat);
+        System.out.println("Кот мяукал " + countingCat.getMeowCount() + " раз");
+
+        System.out.println("\n--- Задание 3: Список ---");
+        List<Integer> list = new ArrayList<>(List.of(1, 2, 1, 3, 2, 4, 1));
+        System.out.println("До: " + list);
+        ListTask.keepFirstOccurrences(list);
+        System.out.println("После: " + list);
+
+        System.out.println("\n--- Задание 4: Мап (Соревнования) ---");
+        CompetitionTask.solve();
+
+        System.out.println("\n--- Задание 5: Сет ---");
+        SetTask.solve("Привет как дела у тебя сегодня");
+
+        System.out.println("\n--- Задание 6: Очередь ---");
+        Queue<Integer> q = new ArrayDeque<>(List.of(10, 20, 30, 40));
+        QueueTask.printReverse(q);
+
+        System.out.println("\n--- Задание 7: Стрим ---");
+        StreamTasks.task1();
+        StreamTasks.task2();
+    }
+}
+
+// Задание 1.1
+interface FractionOperations {  // Общий интерфейс для дроби
+    double getRealValue();  // Получение вещественного значения
+    void setNumerator(int numerator);  // Установка числителя
+    void setDenominator(int denominator);  // Установка знаменателя
+}
+
+class Fraction implements FractionOperations {  // Реальный класс дроби
+    private int numerator;  // Числитель
+    private int denominator;  // Знаменатель
+
+    public Fraction(int numerator, int denominator) {  // Конструктор
+        setNumerator(numerator);
+        setDenominator(denominator);
+    }
+
+    @Override
+    public double getRealValue() {  // Получение значения
+        return (double) numerator / denominator;  // Деление
+    }
+
+    @Override
+    public void setNumerator(int numerator) {  // Установка числителя
+        this.numerator = numerator;
+    }
+
+    @Override
+    public void setDenominator(int denominator) {  // Установка знаменателя
+        if (denominator == 0) throw new IllegalArgumentException("Знаменатель не может быть 0");  // Проверка
+        if (denominator < 0) {  // Если отрицательный
+            this.numerator = -this.numerator;  // Переносим минус
+            this.denominator = -denominator;  // Делаем положительным
+        } else {
+            this.denominator = denominator;
+        }
+    }
+
+    @Override
+    public String toString() {  // Строковое представление
+        return numerator + "/" + denominator;
+    }
+
+    @Override
+    public boolean equals(Object o) {  // Сравнение
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Fraction fraction = (Fraction) o;
+        return numerator == fraction.numerator && denominator == fraction.denominator;
+    }
+
+    @Override
+    public int hashCode() {  // Хэш-код
+        return java.util.Objects.hash(numerator, denominator);
+    }
+}
+
+class CachedFraction implements FractionOperations {  // Заместитель (Proxy)
+    private final Fraction original;  // Ссылка на реальный объект
+    private Double cachedValue;  // Кэш
+
+    public CachedFraction(Fraction original) {  // Конструктор
+        this.original = original;
+    }
+
+    @Override
+    public double getRealValue() {  // Получение значения
+        if (cachedValue == null) {  // Если кэша нет
+            System.out.println("(Вычисление...)");  // Лог
+            cachedValue = original.getRealValue();  // Вычисление и сохранение
+        }
+        return cachedValue;  // Возврат из кэша
+    }
+
+    @Override
+    public void setNumerator(int numerator) {  // Изменение числителя
+        original.setNumerator(numerator);  // Делегирование
+        cachedValue = null;  // Сброс кэша
+    }
+
+    @Override
+    public void setDenominator(int denominator) {  // Изменение знаменателя
+        original.setDenominator(denominator);  // Делегирование
+        cachedValue = null;  // Сброс кэша
+    }
+
+    @Override
+    public String toString() {  // Строковое представление
+        return "Cached[" + original.toString() + "]";
+    }
+}
+
+
+// Задание 2.1
+interface Meowable {  // Интерфейс для мяукающих
+    void meow();  // Метод мяуканья
+}
+
+class Cat implements Meowable {  // Класс кота
+    private String name;  // Имя
+
+    public Cat(String name) {  // Конструктор
+        this.name = name;
+    }
+
+    @Override
+    public void meow() {  // Мяуканье
+        System.out.println(name + ": мяу!");
+    }
+
+    @Override
+    public String toString() {  // Строковое представление
+        return "кот: " + name;
+    }
+}
+
+class CountingCat implements Meowable {  // Декоратор
+    private Meowable original;  // Оборачиваемый объект
+    private int meowCount = 0;  // Счетчик
+
+    public CountingCat(Meowable original) {  // Конструктор
+        this.original = original;
+    }
+
+    @Override
+    public void meow() {  // Мяуканье
+        original.meow();  // Вызов оригинала
+        meowCount++;  // Инкремент
+    }
+
+    public int getMeowCount() {  // Геттер
+        return meowCount;
+    }
+}
+
+class Funs {  // Вспомогательный класс
+    public static void meowsCare(Meowable m) {  // Метод
+        for (int i = 0; i < 5; i++) {
+            m.meow();
+        }
+    }
+}
+
+
+// Задание 3.10
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+class ListTask {  // Класс задания
+    public static <T> List<T> keepFirstOccurrences(List<T> list) {  // Метод
+        Set<T> seen = new HashSet<>();  // Множество
+        list.removeIf(element -> !seen.add(element));  // Удаление дубликатов
+        return list;
+    }
+}
+
+
+// Задание 4.10
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+class Athlete {  // Класс спортсмена
+    String name;  // Имя
+    int totalScore;  // Сумма баллов
+    int place;  // Место
+
+    public Athlete(String name, int totalScore) {  // Конструктор
+        this.name = name;
+        this.totalScore = totalScore;
+    }
+
+    @Override
+    public String toString() {  // Строковое представление
+        return name + " " + totalScore + " " + place;
+    }
+}
+
+class CompetitionTask {  // Класс задания
+    public static void solve() {  // Метод
+        String input = "3\n4\nИванов Сергей 100 30 78 13\nПетров Антон 90 16 98 14\nСидоров Юрий 100 70 30 21";  // Тест
+        Scanner sc = new Scanner(input);
+        int n = sc.nextInt();
+        int m = sc.nextInt();
+        List<Athlete> athletes = new ArrayList<>();
+        sc.nextLine();
+
+        for (int i = 0; i < n; i++) {
+            String[] parts = sc.nextLine().trim().split("\\s+");
+            String name = parts[0] + " " + parts[1];
+            int sum = 0;
+            for (int j = 2; j < parts.length; j++) {
+                sum += Integer.parseInt(parts[j]);
+            }
+            athletes.add(new Athlete(name, sum));
+        }
+
+        athletes.sort((a1, a2) -> Integer.compare(a2.totalScore, a1.totalScore));
+
+        int currentPlace = 1;
+        for (int i = 0; i < athletes.size(); i++) {
+            if (i > 0 && athletes.get(i).totalScore < athletes.get(i - 1).totalScore) {
+                currentPlace = i + 1;
+            }
+            athletes.get(i).place = currentPlace;
+        }
+
+        for (Athlete a : athletes) {
+            System.out.println(a);
+        }
+    }
+}
+
+
+// Задание 5.6
+import java.util.Set;
+import java.util.TreeSet;
+
+class SetTask {  // Класс задания
+    public static void solve(String text) {  // Метод
+        String[] words = text.split("[^а-яА-ЯёЁ]+");  // Разбиение
+        Set<Character> chars = new TreeSet<>();  // Множество
+
+        for (int i = 0; i < words.length; i++) {
+            if (!words[i].isEmpty() && (i + 1) % 2 == 0) {  // Четные слова
+                for (char c : words[i].toCharArray()) {
+                    chars.add(Character.toLowerCase(c));
+                }
+            }
+        }
+        System.out.println("Символы: " + chars);
+    }
+}
+
+
+
+// Задание 6.1
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.Queue;
+
+class QueueTask {  // Класс задания
+    public static void printReverse(Queue<Integer> queue) {  // Метод
+        Deque<Integer> deque = new ArrayDeque<>(queue);  // Deque
+        Iterator<Integer> it = deque.descendingIterator();  // Итератор с конца
+        System.out.print("Очередь в обратном порядке: ");
+        while (it.hasNext()) {
+            System.out.print(it.next() + " ");
+        }
+        System.out.println();
+    }
+}
+
+
+// Задание 7.1, 7.2
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+class Point {  // Класс точки
+    private int x;
+    private int y;
+
+    public Point(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    public int getX() { return x; }
+    public int getY() { return y; }
+
+    @Override
+    public String toString() {
+        return "{" + x + ";" + y + "}";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Point point = (Point) o;
+        return x == point.x && y == point.y;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(x, y);
+    }
+}
+
+class Line {  // Класс линии
+    private Point start;
+    private Point end;
+
+    public Line(Point start, Point end) {
+        this.start = start;
+        this.end = end;
+    }
+
+    @Override
+    public String toString() {
+        return "Линия от " + start + " до " + end;
+    }
+}
+
+class Polyline {  // Класс ломаной
+    private List<Point> points;
+
+    public Polyline(List<Point> points) {
+        this.points = points;
+    }
+
+    @Override
+    public String toString() {
+        return "Линия " + points.toString();
+    }
+}
+
+class StreamTasks {  // Класс заданий
+    public static void task1() {  // 7.1
+        List<Point> points = List.of(
+                new Point(3, -5),
+                new Point(1, 2),
+                new Point(3, -5),
+                new Point(2, -4)
+        );
+
+        Polyline polyline = points.stream()
+                .distinct()
+                .sorted(Comparator.comparingInt(Point::getX))
+                .map(p -> new Point(p.getX(), Math.abs(p.getY())))
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Polyline::new));
+
+        System.out.println("7.1 Результат: " + polyline);
+    }
+
+    public static void task2() {  // 7.2
+        List<String> lines = List.of("Вася:5", "Петя:3", "Аня:5", "Саша");
+
+        Map<Integer, List<String>> result = lines.stream()
+                .filter(line -> line.contains(":"))
+                .map(line -> line.split(":"))
+                .collect(Collectors.groupingBy(
+                        parts -> Integer.parseInt(parts[1].trim()),
+                        TreeMap::new,
+                        Collectors.mapping(parts -> {
+                            String name = parts[0].trim().toLowerCase();
+                            return name.substring(0, 1).toUpperCase() + name.substring(1);
+                        }, Collectors.toList())
+                ));
+
+        System.out.println("7.2 Результат: " + result);
+    }
+}
